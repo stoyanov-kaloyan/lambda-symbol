@@ -9,7 +9,9 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -27,7 +29,7 @@
             ".rkt",
             ".scm"
           ],
-          "description": "List of file extensions where 'lambda' should be visually replaced with 'λ'."
+          "description": "List of file extensions where 'lambda' is auto-replaced with 'λ'."
         }
       }
     }

@@ -1,74 +1,44 @@
 import * as vscode from "vscode";
 
 export function activate(context: vscode.ExtensionContext) {
-  const lambdaDecoration = vscode.window.createTextEditorDecorationType({
-    before: { contentText: "λ", color: "#ffcc00" },
-    textDecoration: "none; opacity: 0;", // Hide actual text
-  });
+  console.log("Lambda Replacer Activated!");
 
-  function getConfiguredExtensions(): string[] {
-    const config = vscode.workspace.getConfiguration("lambdaSymbolReplacer");
-    return config.get<string[]>("extensions", [".rkt", ".scm"]);
-  }
+  const disposable = vscode.workspace.onDidChangeTextDocument((event) => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || event.document !== editor.document) return;
 
-  function shouldDecorate(document: vscode.TextDocument): boolean {
-    const exts = getConfiguredExtensions();
-    return exts.some((ext) => document.fileName.endsWith(ext));
-  }
+    const exts = vscode.workspace
+      .getConfiguration("lambdaSymbolReplacer")
+      .get<string[]>("extensions", [".rkt", ".scm"]);
+    const fileLower = editor.document.fileName.toLowerCase();
+    if (!exts.some((ext) => fileLower.endsWith(ext.toLowerCase()))) return;
 
-  function updateDecorations(editor: vscode.TextEditor) {
-    if (!editor || !shouldDecorate(editor.document)) {
-      editor.setDecorations(lambdaDecoration, []); // clear if not applicable
-      return;
-    }
+    event.contentChanges.forEach((change) => {
+      const text = change.text;
 
-    const text = editor.document.getText();
-    const regex = /\blambda\b/g;
-    const decorations: vscode.DecorationOptions[] = [];
+      // Only trigger when a space, newline, or punctuation is typed
+      if (/[\s()\[\]{};.,]/.test(text)) {
+        const pos = change.range.start;
+        const line = editor.document.lineAt(pos.line).text;
 
-    let match;
-    while ((match = regex.exec(text))) {
-      const start = editor.document.positionAt(match.index);
-      const end = editor.document.positionAt(match.index + match[0].length);
-      decorations.push({ range: new vscode.Range(start, end) });
-    }
-
-    editor.setDecorations(lambdaDecoration, decorations);
-  }
-
-  function triggerUpdate(editor?: vscode.TextEditor) {
-    if (editor) {
-      updateDecorations(editor);
-    }
-  }
-
-  vscode.workspace.onDidChangeConfiguration((event) => {
-    if (event.affectsConfiguration("lambdaSymbolReplacer.extensions")) {
-      triggerUpdate(vscode.window.activeTextEditor);
-    }
-  });
-
-  vscode.window.onDidChangeActiveTextEditor(
-    triggerUpdate,
-    null,
-    context.subscriptions
-  );
-  vscode.workspace.onDidChangeTextDocument(
-    (event) => {
-      if (
-        vscode.window.activeTextEditor &&
-        event.document === vscode.window.activeTextEditor.document
-      ) {
-        updateDecorations(vscode.window.activeTextEditor);
+        // Find 'lambda' before the cursor
+        const lambdaRegex = /\blambda\b/g;
+        let match;
+        while ((match = lambdaRegex.exec(line)) !== null) {
+          const start = new vscode.Position(pos.line, match.index);
+          const end = new vscode.Position(
+            pos.line,
+            match.index + match[0].length
+          );
+          editor.edit((editBuilder) => {
+            editBuilder.replace(new vscode.Range(start, end), "λ");
+          });
+        }
       }
-    },
-    null,
-    context.subscriptions
-  );
+    });
+  });
 
-  if (vscode.window.activeTextEditor) {
-    updateDecorations(vscode.window.activeTextEditor);
-  }
+  context.subscriptions.push(disposable);
 }
 
 export function deactivate() {}

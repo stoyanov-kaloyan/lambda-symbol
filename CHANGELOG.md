@@ -7,3 +7,4 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ## [Unreleased]
 
 - Initial release
+  - Replaces the literal string `lambda` with a visual λ glyph in files with the extensions configured in the extension settings (default: `.rkt`, `.scm`).
